@@ -1,0 +1,13 @@
+{
+  "name": "mgmt-automation",
+  "short_name": "mgmt-automation",
+  "description": "mgmt-automation helps you plan your issues, cycles, and product modules.",
+  "start_url": ".",
+  "display": "standalone",
+  "background_color": "#f9fafb",
+  "theme_color": "#3f76ff",
+  "icons": [
+    { "src": "/mgmt-automation-logos/mgmt-automation-mobile-pwa.png", "sizes": "192x192", "type": "image/png" },
+    { "src": "/mgmt-automation-logos/mgmt-automation-mobile-pwa.png", "sizes": "512x512", "type": "image/png" }
+  ]
+}

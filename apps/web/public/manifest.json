@@ -1,0 +1,27 @@
+{
+  "name": "mgmt-automation",
+  "short_name": "mgmt-automation",
+  "icons": [
+    {
+      "src": "/icons/icon-192x192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any maskable"
+    },
+    {
+      "src": "/icons/icon-348x348.png",
+      "sizes": "348x348",
+      "type": "image/png"
+    },
+    {
+      "src": "/icons/icon-512x512.png",
+      "sizes": "512x512",
+      "type": "image/png"
+    }
+  ],
+  "theme_color": "#FFFFFF",
+  "background_color": "#FFFFFF",
+  "start_url": "/",
+    "name": "mgmt-automation | Project management demo",
+    "short_name": "mgmt-automation",
+    "description": "mgmt-automation accelerates project delivery for demo and client walkthroughs.",

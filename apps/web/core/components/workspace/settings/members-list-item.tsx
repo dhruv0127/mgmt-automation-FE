@@ -1,0 +1,124 @@
+import { isEmpty } from "lodash-es";
+import { observer } from "mobx-react";
+// mgmt-automation imports
+import { MEMBER_TRACKER_EVENTS } from "@mgmt-automation/constants";
+import { useTranslation } from "@mgmt-automation/i18n";
+import { TOAST_TYPE, setToast } from "@mgmt-automation/propel/toast";
+import type { IWorkspaceMember } from "@mgmt-automation/types";
+import { Table } from "@mgmt-automation/ui";
+// components
+import { MembersLayoutLoader } from "@/components/ui/loader/layouts/members-layout-loader";
+import { ConfirmWorkspaceMemberRemove } from "@/components/workspace/confirm-workspace-member-remove";
+// helpers
+import { captureError, captureSuccess } from "@/helpers/event-tracker.helper";
+// hooks
+import { useMember } from "@/hooks/store/use-member";
+import { useWorkspace } from "@/hooks/store/use-workspace";
+import { useUser, useUserPermissions, useUserSettings } from "@/hooks/store/user";
+import { useAppRouter } from "@/hooks/use-app-router";
+// mgmt-automation web imports
+import { useMemberColumns } from "@/mgmt-automation-web/components/workspace/settings/useMemberColumns";
+
+type Props = {
+  memberDetails: (IWorkspaceMember | null)[];
+};
+
+export const WorkspaceMembersListItem = observer(function WorkspaceMembersListItem(props: Props) {
+  const { memberDetails } = props;
+  const { columns, workspaceSlug, removeMemberModal, setRemoveMemberModal } = useMemberColumns();
+  // router
+  const router = useAppRouter();
+  // store hooks
+  const { data: currentUser } = useUser();
+  const {
+    workspace: { removeMemberFromWorkspace },
+  } = useMember();
+  const { leaveWorkspace } = useUserPermissions();
+  const { getWorkspaceRedirectionUrl } = useWorkspace();
+  const { fetchCurrentUserSettings } = useUserSettings();
+  const { t } = useTranslation();
+  // derived values
+
+  const handleLeaveWorkspace = async () => {
+    if (!workspaceSlug || !currentUser) return;
+
+    await leaveWorkspace(workspaceSlug.toString())
+      .then(async () => {
+        await fetchCurrentUserSettings();
+        router.push(getWorkspaceRedirectionUrl());
+        captureSuccess({
+          eventName: MEMBER_TRACKER_EVENTS.workspace.leave,
+          payload: {
+            workspace: workspaceSlug,
+          },
+        });
+      })
+      .catch((err: any) => {
+        captureError({
+          eventName: MEMBER_TRACKER_EVENTS.workspace.leave,
+          payload: {
+            workspace: workspaceSlug,
+          },
+          error: err,
+        });
+        setToast({
+          type: TOAST_TYPE.ERROR,
+          title: "Error!",
+          message: err?.error || t("something_went_wrong_please_try_again"),
+        });
+      });
+  };
+
+  const handleRemoveMember = async (memberId: string) => {
+    if (!workspaceSlug || !memberId) return;
+
+    await removeMemberFromWorkspace(workspaceSlug.toString(), memberId).catch((err) =>
+      setToast({
+        type: TOAST_TYPE.ERROR,
+        title: "Error!",
+        message: err?.error || t("something_went_wrong_please_try_again"),
+      })
+    );
+  };
+
+  const handleRemove = async (memberId: string) => {
+    if (memberId === currentUser?.id) await handleLeaveWorkspace();
+    else await handleRemoveMember(memberId);
+  };
+
+  // is the member current logged in user
+  // const isCurrentUser = memberDetails?.member.id === currentUser?.id;
+  // is the current logged in user admin
+  // role change access-
+  // 1. user cannot change their own role
+  // 2. only admin or member can change role
+  // 3. user cannot change role of higher role
+
+  if (isEmpty(columns)) return <MembersLayoutLoader />;
+
+  return (
+    <div className="border-t border-subtle grid">
+      {removeMemberModal && (
+        <ConfirmWorkspaceMemberRemove
+          isOpen={removeMemberModal.member.id.length > 0}
+          onClose={() => setRemoveMemberModal(null)}
+          userDetails={{
+            id: removeMemberModal.member.id,
+            display_name: removeMemberModal.member.display_name || "",
+          }}
+          onSubmit={() => handleRemove(removeMemberModal.member.id)}
+        />
+      )}
+      <Table
+        columns={columns ?? []}
+        data={(memberDetails?.filter((member): member is IWorkspaceMember => member !== null) ?? []) as any}
+        keyExtractor={(rowData) => rowData?.member.id ?? ""}
+        tHeadClassName="border-b border-subtle"
+        thClassName="text-left font-medium divide-x-0 text-placeholder"
+        tBodyClassName="divide-y-0"
+        tBodyTrClassName="divide-x-0 p-4 h-[40px] text-secondary"
+        tHeadTrClassName="divide-x-0"
+      />
+    </div>
+  );
+});

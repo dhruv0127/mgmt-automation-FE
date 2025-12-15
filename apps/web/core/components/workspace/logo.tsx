@@ -1,0 +1,35 @@
+import { observer } from "mobx-react";
+// mgmt-automation imports
+import { useTranslation } from "@mgmt-automation/i18n";
+import { cn, getFileURL } from "@mgmt-automation/utils";
+
+type Props = {
+  logo: string | null | undefined;
+  name: string | undefined;
+  classNames?: string;
+};
+
+export const WorkspaceLogo = observer(function WorkspaceLogo(props: Props) {
+  // translation
+  const { t } = useTranslation();
+
+  return (
+    <div
+      className={cn(
+        `relative grid h-6 w-6 flex-shrink-0 place-items-center uppercase ${
+          !props.logo && "rounded-md bg-[#026292] text-on-color"
+        } ${props.classNames ? props.classNames : ""}`
+      )}
+    >
+      {props.logo && props.logo !== "" ? (
+        <img
+          src={getFileURL(props.logo)}
+          className="absolute left-0 top-0 h-full w-full rounded-md object-cover"
+          alt={t("aria_labels.projects_sidebar.workspace_logo")}
+        />
+      ) : (
+        (props.name?.[0] ?? "...")
+      )}
+    </div>
+  );
+});
